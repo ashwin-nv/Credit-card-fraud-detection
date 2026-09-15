@@ -1,0 +1,55 @@
+system:
+  name: "FraudGuard GNN-AE Platform"
+  version: "1.0.0"
+  random_seed: 42
+  log_level: "INFO"
+
+dataset:
+  raw_path: "data/raw/creditcard.csv"
+  processed_path: "data/processed/transactions_processed.parquet"
+  sample_path: "data/samples/sample_transactions.csv"
+  test_size: 0.15
+  val_size: 0.15
+  temporal_col: "timestamp"
+  target_col: "is_fraud"
+
+features:
+  velocity_windows_minutes: [5, 60, 1440]
+  amount_stats_user: true
+  location_velocity: true
+  merchant_risk: true
+
+autoencoder:
+  input_dim: 32
+  latent_dim: 12
+  hidden_dims: [64, 32]
+  dropout: 0.1
+  learning_rate: 0.001
+  batch_size: 128
+  epochs: 25
+  threshold_strategy: "pr_auc_optimized"  # options: percentile, validation_pr_auc, f_beta
+
+gnn:
+  architecture: "GAT"  # options: GAT, GraphSAGE
+  hidden_dim: 64
+  num_layers: 2
+  heads: 4
+  dropout: 0.2
+  learning_rate: 0.003
+  epochs: 30
+
+hybrid:
+  weights:
+    gnn_prob: 0.40
+    autoencoder_score: 0.25
+    behavioral_score: 0.15
+    velocity_score: 0.10
+    merchant_risk: 0.10
+  risk_levels:
+    low_max: 0.30
+    medium_max: 0.70
+
+evaluation:
+  beta_fscore: 2.0  # Priority on Recall in fraud detection
+  cost_false_positive: 10.0   # Customer friction / review cost ($)
+  cost_false_negative: 250.0  # Average fraud loss cost ($)
