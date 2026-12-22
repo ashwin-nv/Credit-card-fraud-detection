@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { ToastProvider } from './components/Toast';
+import { AegisLogo } from './components/AegisLogo';
 import { DashboardPage } from './pages/DashboardPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { AlertsPage } from './pages/AlertsPage';
@@ -13,17 +15,19 @@ import { RegisterPage } from './pages/RegisterPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { api } from './services/api';
 import { DashboardStats, Transaction, FraudAlert } from './types';
-import { ShieldAlert, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 const MainContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
-  
-  // Track URL Path & Auth Notifications
+
   const [currentPath, setCurrentPath] = useState<string>(window.location.pathname);
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
-  
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const [regNotice, setRegNotice] = useState<string | null>(null);
   const [defaultUser, setDefaultUser] = useState<string | null>(null);
 
@@ -31,7 +35,6 @@ const MainContent: React.FC = () => {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [alerts, setAlerts] = useState<FraudAlert[]>([]);
 
-  // Listen to browser Navigation (Back / Forward)
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
@@ -40,12 +43,14 @@ const MainContent: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigate = (path: string) => {
-    window.history.pushState({}, '', path);
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
     setCurrentPath(path);
-  };
+  }, []);
 
-  // Map route paths to tabs
+  // Map URL paths to active tabs (preserving existing routes 100%)
   useEffect(() => {
     if (currentPath === '/transactions') setActiveTab('transactions');
     else if (currentPath === '/alerts') setActiveTab('alerts');
@@ -55,29 +60,46 @@ const MainContent: React.FC = () => {
     else setActiveTab('dashboard');
   }, [currentPath]);
 
-  // Poll dashboard data only when authenticated
-  const fetchDashboardData = async () => {
+  // Redirect authenticated users away from /login or /register
+  useEffect(() => {
+    if (isAuthenticated && (currentPath === '/login' || currentPath === '/register')) {
+      navigate('/');
+    }
+  }, [isAuthenticated, currentPath, navigate]);
+
+  // Sync simulation status & poll dashboard data when authenticated
+  const fetchDashboardData = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
       const [statsRes, txnsRes, alertsRes] = await Promise.all([
         api.getStats(),
-        api.getTransactions({ limit: 10 }),
-        api.getAlerts({ status: 'PENDING' })
+        api.getTransactions({ limit: 25 }),
+        api.getAlerts({ status: 'PENDING' }),
       ]);
       setStats(statsRes);
       setRecentTransactions(txnsRes.items);
       setAlerts(alertsRes.items);
     } catch (err) {
-      console.error("Dashboard poll error:", err);
+      console.error('Dashboard poll error:', err);
     }
-  };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
     fetchDashboardData();
+    api
+      .getSimulationStatus()
+      .then((res) => {
+        if (typeof res?.is_running === 'boolean') {
+          setIsSimulating(res.is_running);
+        }
+      })
+      .catch(() => {
+        // Non-fatal
+      });
     const interval = setInterval(fetchDashboardData, 3000);
     return () => clearInterval(interval);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchDashboardData]);
 
   const handleSelectTransaction = (txnId: string) => {
     setSelectedTransactionId(txnId);
@@ -95,7 +117,7 @@ const MainContent: React.FC = () => {
       alerts: '/alerts',
       investigator: '/graph',
       metrics: '/models',
-      audit: '/audit'
+      audit: '/audit',
     };
     navigate(pathMap[tab] || '/');
   };
@@ -103,19 +125,19 @@ const MainContent: React.FC = () => {
   // Loading State
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100 font-sans space-y-4">
-        <div className="p-3.5 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 shadow-xl glow-cyan">
-          <ShieldAlert className="w-10 h-10 text-slate-950 font-bold" />
-        </div>
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
-          <span className="text-sm font-mono text-slate-300">Initializing FraudGuard Security Platform...</span>
+      <div className="min-h-screen bg-[#F7F9FC] flex flex-col items-center justify-center p-6 text-center space-y-5">
+        <AegisLogo showTagline />
+        <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#E2E8F0] shadow-sm">
+          <Loader2 className="w-4 h-4 text-[#97144D] animate-spin" aria-hidden="true" />
+          <span className="text-xs font-semibold text-[#475569]">
+            Initializing Credit Card Fraud Detection System...
+          </span>
         </div>
       </div>
     );
   }
 
-  // Route Protection: Unauthenticated Users
+  // Unauthenticated Routes
   if (!isAuthenticated) {
     if (currentPath === '/register') {
       return (
@@ -142,30 +164,37 @@ const MainContent: React.FC = () => {
     );
   }
 
-  // Authenticated Users accessing /login or /register -> Redirect to Dashboard
-  if (currentPath === '/login' || currentPath === '/register') {
-    navigate('/');
-  }
-
-  // Render Protected Dashboard
+  // Protected Enterprise Workspace Shell
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-      <Navbar onSimulationToggle={setIsSimulating} isSimulating={isSimulating} />
+    <div className="min-h-screen bg-[#F7F9FC] text-[#1A2433] flex">
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={handleTabChange}
+        pendingAlertsCount={alerts.length}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      <div className="flex flex-1">
-        <Sidebar
+      <div className="flex-1 flex flex-col min-w-0">
+        <Navbar
+          onSimulationToggle={setIsSimulating}
+          isSimulating={isSimulating}
           activeTab={activeTab}
-          setActiveTab={handleTabChange}
-          pendingAlertsCount={alerts.length}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          selectedTransactionId={selectedTransactionId}
         />
 
-        <main className="flex-1 p-6 max-w-7xl overflow-y-auto">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
           {activeTab === 'dashboard' && (
             <DashboardPage
               stats={stats}
               recentTransactions={recentTransactions}
               alerts={alerts}
+              isSimulating={isSimulating}
               onSelectTransaction={handleSelectTransaction}
+              onNavigateTab={handleTabChange}
             />
           )}
 
@@ -180,7 +209,7 @@ const MainContent: React.FC = () => {
           {activeTab === 'investigator' && selectedTransactionId && (
             <InvestigatorPage
               transactionId={selectedTransactionId}
-              onBack={() => handleTabChange('dashboard')}
+              onBack={() => handleTabChange('transactions')}
             />
           )}
 
@@ -192,6 +221,17 @@ const MainContent: React.FC = () => {
 
           {activeTab === 'audit' && <AuditLogsPage />}
         </main>
+
+        <footer className="mt-auto border-t border-[#E2E8F0] bg-white px-4 sm:px-6 py-3.5 text-[11px] text-[#64748B] flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>
+            <strong className="text-[#10233F]">Credit Card Fraud Detection System</strong> •
+            Detect Fraud. Protect Transactions.
+          </span>
+          <span>
+            Academic demonstration project using simulated transaction data. Not a real banking
+            service.
+          </span>
+        </footer>
       </div>
     </div>
   );
@@ -199,9 +239,11 @@ const MainContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <MainContent />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <MainContent />
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 

@@ -3,24 +3,33 @@ import React from 'react';
 interface RiskBadgeProps {
   level: 'LOW' | 'MEDIUM' | 'HIGH' | string;
   score?: number;
+  size?: 'sm' | 'md';
 }
 
-export const RiskBadge: React.FC<RiskBadgeProps> = ({ level, score }) => {
-  const lvl = level?.toUpperCase() || 'LOW';
+export const RiskBadge: React.FC<RiskBadgeProps> = ({ level, score, size = 'sm' }) => {
+  const lvl = (level || 'LOW').toUpperCase();
 
-  let colorClasses = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 glow-emerald';
+  let badgeClass = 'bg-emerald-50 text-[#15803D] border-emerald-200';
+  let dotClass = 'bg-[#15803D]';
+
   if (lvl === 'MEDIUM') {
-    colorClasses = 'bg-amber-500/10 text-amber-400 border-amber-500/30 glow-amber';
+    badgeClass = 'bg-amber-50 text-[#B45309] border-amber-200';
+    dotClass = 'bg-[#D97706]';
   } else if (lvl === 'HIGH') {
-    colorClasses = 'bg-rose-500/15 text-rose-400 border-rose-500/40 glow-rose animate-pulse';
+    badgeClass = 'bg-red-50 text-[#DC2626] border-red-200';
+    dotClass = 'bg-[#DC2626]';
   }
 
+  const sizeClass = size === 'md' ? 'px-3 py-1 text-xs' : 'px-2.5 py-0.5 text-[11px]';
+
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${colorClasses}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full font-semibold border whitespace-nowrap ${badgeClass} ${sizeClass}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
       <span>{lvl}</span>
       {score !== undefined && (
-        <span className="opacity-80 font-mono">({score.toFixed(2)})</span>
+        <span className="font-mono tabular-nums opacity-85">({score.toFixed(2)})</span>
       )}
     </span>
   );

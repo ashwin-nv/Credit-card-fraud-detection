@@ -118,9 +118,14 @@ export const api = {
     return res.data;
   },
 
-  // Model Metrics
+  // Model Metrics & Active Config
   getModelMetrics: async (): Promise<ModelMetricsResponse> => {
     const res = await axios.get(`${API_BASE}/model-metrics`);
+    return res.data;
+  },
+
+  getModelsInfo: async () => {
+    const res = await axios.get(`${API_BASE}/models`);
     return res.data;
   },
 

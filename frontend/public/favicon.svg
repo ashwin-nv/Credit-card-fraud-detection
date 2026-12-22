@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="shieldCardGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#97144D" />
+      <stop offset="100%" stop-color="#650D35" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#shieldCardGrad)" />
+  <path d="M32 9L51 16.5V30.5C51 42 42.9 50.8 32 54.5C21.1 50.8 13 42 13 30.5V16.5L32 9Z" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" fill="none" />
+  <rect x="20" y="24" width="24" height="16" rx="3" fill="#FFFFFF" />
+  <rect x="20" y="28" width="24" height="4" fill="#97144D" />
+  <rect x="23" y="34.5" width="7" height="2.4" rx="1" fill="#D63384" />
+  <circle cx="39" cy="35.7" r="1.8" fill="#650D35" />
+</svg>

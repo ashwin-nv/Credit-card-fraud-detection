@@ -1,13 +1,30 @@
 import React, { useState } from 'react';
-import { ShieldAlert, User, Mail, Lock, Eye, EyeOff, CheckCircle2, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
+import {
+  ShieldAlert,
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  ArrowRight,
+  Loader2,
+  ShieldCheck,
+  FlaskConical,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AuthBrandPanel } from '../components/AuthBrandPanel';
+import { AegisLogo } from '../components/AegisLogo';
 
 interface RegisterPageProps {
   onNavigateLogin: () => void;
   onSuccessRegister: (username: string, message: string) => void;
 }
 
-export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigateLogin, onSuccessRegister }) => {
+export const RegisterPage: React.FC<RegisterPageProps> = ({
+  onNavigateLogin,
+  onSuccessRegister,
+}) => {
   const { register } = useAuth();
 
   const [fullName, setFullName] = useState('');
@@ -15,27 +32,39 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigateLogin, onS
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Compute Password Strength
   const getPasswordStrength = (pwd: string) => {
-    if (!pwd) return { label: 'Empty', color: 'text-slate-500', width: 'w-0' };
-    if (pwd.length < 6) return { label: 'Too Weak (min 6 chars)', color: 'text-rose-400', width: 'w-1/4 bg-rose-500' };
-    
+    if (!pwd) return { label: '', color: 'text-[#64748B]', width: 'w-0', bar: 'bg-slate-200' };
+    if (pwd.length < 6) {
+      return {
+        label: 'Too weak (min 6 chars)',
+        color: 'text-[#DC2626]',
+        width: 'w-1/4',
+        bar: 'bg-[#DC2626]',
+      };
+    }
+
     let score = 0;
     if (pwd.length >= 8) score++;
     if (/[A-Z]/.test(pwd)) score++;
     if (/[0-9]/.test(pwd)) score++;
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
 
-    if (score <= 1) return { label: 'Fair', color: 'text-amber-400', width: 'w-2/4 bg-amber-500' };
-    if (score >= 2) return { label: 'Strong Security', color: 'text-emerald-400', width: 'w-full bg-emerald-500' };
-    return { label: 'Fair', color: 'text-amber-400', width: 'w-2/4 bg-amber-500' };
+    if (score <= 1) {
+      return { label: 'Fair', color: 'text-[#D97706]', width: 'w-2/4', bar: 'bg-[#D97706]' };
+    }
+    return {
+      label: 'Strong',
+      color: 'text-[#15803D]',
+      width: 'w-full',
+      bar: 'bg-[#15803D]',
+    };
   };
 
   const strength = getPasswordStrength(password);
@@ -73,11 +102,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigateLogin, onS
         email: email.trim().toLowerCase(),
         username: registeredUsername,
         password: password,
-        role: 'SECURITY_ANALYST'
+        role: 'SECURITY_ANALYST',
       });
       onSuccessRegister(
         registeredUsername,
-        "Registration successful. Please login with your registered credentials."
+        'Registration successful. Please login with your registered credentials.'
       );
     } catch (err: any) {
       const msg = err.response?.data?.detail || 'Registration failed. Please check your inputs.';
@@ -88,204 +117,262 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigateLogin, onS
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans text-slate-100 py-10">
-      {/* Background Decorative Gradients */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-[30rem] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/3 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen flex bg-[#F7F9FC] text-[#1A2433]">
+      {/* Split-screen Left Brand Panel */}
+      <AuthBrandPanel />
 
-      {/* Register Card */}
-      <div className="w-full max-w-lg glass-panel border border-slate-800/80 rounded-2xl p-8 shadow-2xl relative z-10 space-y-6 glow-cyan">
-        
-        {/* Header Branding */}
-        <div className="flex flex-col items-center text-center space-y-3">
-          <div className="p-3 rounded-2xl bg-gradient-to-tr from-cyan-500 to-indigo-600 shadow-xl glow-cyan">
-            <ShieldCheck className="w-8 h-8 text-slate-950 font-bold" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent font-heading tracking-wide">
+      {/* Right Registration Form Canvas */}
+      <main className="flex-1 flex flex-col justify-center items-center px-5 py-10 sm:px-10">
+        {/* Mobile Brand Header */}
+        <div className="lg:hidden mb-6 flex flex-col items-center text-center gap-2">
+          <AegisLogo showTagline />
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF0F6] border border-[#F3C7DC] text-[10px] font-semibold text-[#97144D]">
+            <FlaskConical className="w-3 h-3" aria-hidden="true" />
+            Academic Demo
+          </span>
+        </div>
+
+        <div className="w-full max-w-lg aegis-card p-7 sm:p-9 animate-fade-in">
+          <div className="space-y-2 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF0F6] border border-[#F3C7DC] text-[11px] font-semibold text-[#97144D]">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Analyst Provisioning</span>
+            </div>
+            <h1 className="text-2xl font-extrabold text-[#10233F] font-heading tracking-tight">
               Create Analyst Account
             </h1>
-            <p className="text-xs text-slate-400 font-mono mt-1">FraudGuard SOC Security Platform</p>
-          </div>
-        </div>
-
-        {/* Validation Error Message */}
-        {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2 animate-shake">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-rose-400" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Registration Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          
-          {/* Full Name */}
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-              Full Name
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <User className="w-4 h-4 text-slate-500" />
-              </div>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Arvind Kumar"
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all duration-200"
-              />
-            </div>
+            <p className="text-sm text-[#64748B]">
+              Register for access to the Credit Card Fraud Detection System workspace.
+            </p>
           </div>
 
-          {/* Email & Username Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Email */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <Mail className="w-4 h-4 text-slate-500" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="analyst@fraudguard.io"
-                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all duration-200 font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Username */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-                Username
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <User className="w-4 h-4 text-slate-500" />
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="arvind_analyst"
-                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all duration-200 font-mono text-xs"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Password */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-                Password
-              </label>
-              <span className={`text-[11px] font-mono ${strength.color}`}>{strength.label}</span>
-            </div>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Lock className="w-4 h-4 text-slate-500" />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full pl-10 pr-10 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all duration-200 font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {/* Strength Bar */}
-            {password && (
-              <div className="w-full bg-slate-900 h-1 rounded-full overflow-hidden mt-1">
-                <div className={`h-full transition-all duration-300 ${strength.width}`} />
-              </div>
-            )}
-          </div>
-
-          {/* Confirm Password */}
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Lock className="w-4 h-4 text-slate-500" />
-              </div>
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full pl-10 pr-10 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all duration-200 font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-              >
-                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Role Info */}
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs text-slate-400 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Default assigned role: <strong className="text-cyan-300 font-mono">SECURITY_ANALYST</strong></span>
-          </div>
-
-          {/* Register Submit Button */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-bold text-sm hover:brightness-110 glow-cyan transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                <span>Creating Permanent Account...</span>
-              </>
-            ) : (
-              <>
-                <span>Register Analyst Account</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Footer Link to Login */}
-        <div className="pt-2 text-center border-t border-slate-800/80">
-          <p className="text-xs text-slate-400">
-            Already have an account?{' '}
-            <button
-              onClick={onNavigateLogin}
-              className="text-cyan-400 font-semibold hover:underline focus:outline-none"
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-[#DC2626] text-xs font-medium flex items-start gap-2.5"
             >
-              Login to SOC
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {/* Full Name */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="reg-fullname"
+                className="block text-xs font-semibold text-[#1A2433]"
+              >
+                Full Name
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <User className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
+                </div>
+                <input
+                  id="reg-fullname"
+                  name="full_name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="aegis-input w-full pl-10 pr-4 py-2.5 rounded-lg text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Email & Username Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-email"
+                  className="block text-xs font-semibold text-[#1A2433]"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Mail className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
+                  </div>
+                  <input
+                    id="reg-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="analyst@example.com"
+                    className="aegis-input w-full pl-10 pr-3.5 py-2.5 rounded-lg text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-username"
+                  className="block text-xs font-semibold text-[#1A2433]"
+                >
+                  Username
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <User className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
+                  </div>
+                  <input
+                    id="reg-username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="analyst_id"
+                    className="aegis-input w-full pl-10 pr-3.5 py-2.5 rounded-lg text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Password */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="reg-password"
+                  className="block text-xs font-semibold text-[#1A2433]"
+                >
+                  Password
+                </label>
+                {password && (
+                  <span className={`text-[11px] font-semibold ${strength.color}`}>
+                    {strength.label}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <Lock className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
+                </div>
+                <input
+                  id="reg-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                  className="aegis-input w-full pl-10 pr-11 py-2.5 rounded-lg text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#64748B] hover:text-[#10233F] transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {password && (
+                <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${strength.width} ${strength.bar}`}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Confirm Password */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="reg-confirm-password"
+                className="block text-xs font-semibold text-[#1A2433]"
+              >
+                Confirm Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <Lock className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
+                </div>
+                <input
+                  id="reg-confirm-password"
+                  name="confirm_password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="aegis-input w-full pl-10 pr-11 py-2.5 rounded-lg text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#64748B] hover:text-[#10233F] transition-colors"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Role Notice */}
+            <div className="p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0] text-xs text-[#475569] flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#97144D] shrink-0" aria-hidden="true" />
+              <span>
+                Default assigned role:{' '}
+                <strong className="text-[#10233F] font-mono text-[11px]">SECURITY_ANALYST</strong>
+              </span>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="aegis-btn-primary w-full mt-2 py-2.5 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>Creating Analyst Account...</span>
+                </>
+              ) : (
+                <>
+                  <span>Register Analyst Account</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </>
+              )}
             </button>
-          </p>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center">
+            <p className="text-xs text-[#64748B]">
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={onNavigateLogin}
+                className="text-[#97144D] font-semibold hover:text-[#650D35] hover:underline transition-colors"
+              >
+                Login to SOC
+              </button>
+            </p>
+          </div>
         </div>
 
-      </div>
+        <footer className="mt-6 text-center text-[11px] text-[#64748B] max-w-md">
+          Credit Card Fraud Detection System • Academic demonstration project.
+        </footer>
+      </main>
     </div>
   );
 };

@@ -1,16 +1,50 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Play, Square, Cpu, User as UserIcon, LogOut, Shield } from 'lucide-react';
+import {
+  Play,
+  Square,
+  Cpu,
+  LogOut,
+  Menu,
+  ChevronRight,
+  ShieldCheck,
+  Loader2,
+  FlaskConical,
+} from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from './Toast';
+import { AegisLogo } from './AegisLogo';
+import { getInitials } from '../utils/format';
 
 interface NavbarProps {
   onSimulationToggle: (isSimulating: boolean) => void;
   isSimulating: boolean;
+  activeTab: string;
+  onOpenMobileMenu: () => void;
+  selectedTransactionId?: string | null;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onSimulationToggle, isSimulating }) => {
+const TAB_LABELS: Record<string, { title: string; section: string }> = {
+  dashboard: { title: 'SOC Dashboard', section: 'Monitoring' },
+  transactions: { title: 'Transaction Stream', section: 'Monitoring' },
+  alerts: { title: 'Fraud Alert Center', section: 'Triage' },
+  investigator: { title: 'Graph Investigator', section: 'Investigation' },
+  metrics: { title: 'Model Baselines', section: 'Analytics' },
+  audit: { title: 'Security Audit Logs', section: 'Compliance' },
+};
+
+export const Navbar: React.FC<NavbarProps> = ({
+  onSimulationToggle,
+  isSimulating,
+  activeTab,
+  onOpenMobileMenu,
+  selectedTransactionId,
+}) => {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
+
+  const pageMeta = TAB_LABELS[activeTab] || TAB_LABELS.dashboard;
 
   const handleToggleStream = async () => {
     setLoading(true);
@@ -18,12 +52,27 @@ export const Navbar: React.FC<NavbarProps> = ({ onSimulationToggle, isSimulating
       if (isSimulating) {
         await api.stopSimulation();
         onSimulationToggle(false);
+        showToast(
+          'Simulation stopped',
+          'info',
+          'Live synthetic transaction stream has been paused.'
+        );
       } else {
         await api.startSimulation();
         onSimulationToggle(true);
+        showToast(
+          'Simulation started',
+          'success',
+          'Generating simulated transactions for real-time model scoring.'
+        );
       }
     } catch (err) {
-      console.error("Failed to toggle simulation:", err);
+      console.error('Failed to toggle simulation:', err);
+      showToast(
+        'Simulation request failed',
+        'error',
+        'Could not communicate with the simulation endpoint.'
+      );
     } finally {
       setLoading(false);
     }
@@ -31,87 +80,147 @@ export const Navbar: React.FC<NavbarProps> = ({ onSimulationToggle, isSimulating
 
   const handleLogout = async () => {
     await logout();
+    showToast('Signed out', 'info', 'Your analyst session has been securely ended.');
   };
 
   return (
-    <header className="sticky top-0 z-50 glass-panel border-b border-slate-800/80 px-6 py-3.5 flex items-center justify-between">
-      {/* Brand & Logo */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 shadow-lg glow-cyan">
-          <ShieldAlert className="w-6 h-6 text-slate-950 font-bold" />
+    <div className="sticky top-0 z-40">
+      {/* Slim Navy Top Utility Bar */}
+      <div className="bg-[#10233F] text-white/90 text-[11px] px-4 sm:px-6 h-8 flex items-center justify-between border-b border-[#1B3358]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-flex items-center gap-1.5 font-medium truncate">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#F3C7DC] shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Credit Card Fraud Detection System</span>
+            <span className="sm:hidden">Fraud Detection System</span>
+          </span>
+          <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-[#FDF0F6] font-semibold tracking-wide shrink-0">
+            <FlaskConical className="w-3 h-3" aria-hidden="true" />
+            <span>Academic Demo</span>
+          </span>
         </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold bg-gradient-to-r from-cyan-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent font-heading">
-              FraudGuard SOC
-            </h1>
-            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-              GNN + Autoencoder v1.0
-            </span>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 text-white/80">
+            <Cpu className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            <span>Hybrid GAT-AE Active</span>
           </div>
-          <p className="text-xs text-slate-400 font-mono">Financial Intelligence Security Platform</p>
+          <span className="hidden md:inline text-white/30" aria-hidden="true">|</span>
+          <span className="flex items-center gap-1.5 font-medium">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isSimulating ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{isSimulating ? 'Simulating Stream' : 'Standby'}</span>
+          </span>
         </div>
       </div>
 
-      {/* Right Controls */}
-      <div className="flex items-center gap-4">
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-300 font-mono">
-          <Cpu className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-          <span>Model: <strong className="text-emerald-400">Hybrid GAT-AE Active</strong></span>
-        </div>
+      {/* Main White Banking Header */}
+      <header className="bg-white border-b border-[#E2E8F0] shadow-header px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Mobile menu trigger */}
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="lg:hidden p-2 rounded-lg border border-slate-200 text-[#10233F] hover:bg-slate-50 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
 
-        {/* Live Fraud Simulation Toggle */}
-        <button
-          onClick={handleToggleStream}
-          disabled={loading}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
-            isSimulating
-              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50 hover:bg-rose-500/30 glow-rose animate-pulse'
-              : 'bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 glow-cyan'
-          }`}
-        >
-          {isSimulating ? (
-            <>
-              <Square className="w-3.5 h-3.5 fill-rose-300" />
-              <span>Stop Simulation</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-3.5 h-3.5 fill-slate-950" />
-              <span>Start Simulation</span>
-            </>
-          )}
-        </button>
+          {/* Compact logo on mobile/tablet where sidebar hides */}
+          <div className="lg:hidden">
+            <AegisLogo variant="compact" />
+          </div>
 
-        {/* User Profile Badge */}
-        {user && (
-          <div className="flex items-center gap-3 pl-3 border-l border-slate-800/80">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 font-bold text-xs glow-cyan">
-                <UserIcon className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="hidden md:block text-left">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-slate-200 leading-none">{user.full_name}</span>
-                  <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                    {user.role}
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 font-mono">@{user.username}</span>
-              </div>
+          {/* Breadcrumb + Page Title */}
+          <div className="min-w-0">
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1 text-[11px] text-[#64748B] font-medium">
+              <span>Fraud Detection</span>
+              <ChevronRight className="w-3 h-3 text-slate-400" aria-hidden="true" />
+              <span>{pageMeta.section}</span>
+              <ChevronRight className="w-3 h-3 text-slate-400" aria-hidden="true" />
+              <span className="text-[#97144D] font-semibold truncate">{pageMeta.title}</span>
+            </nav>
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-[#10233F] font-heading tracking-tight truncate">
+                {pageMeta.title}
+              </h1>
+              {activeTab === 'investigator' && selectedTransactionId && (
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-[#FDF0F6] border border-[#F3C7DC] text-[11px] font-mono font-semibold text-[#97144D]">
+                  {selectedTransactionId}
+                </span>
+              )}
             </div>
-
-            {/* Logout Button */}
-            <button
-              onClick={handleLogout}
-              title="Logout session"
-              className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition-all duration-200"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
-        )}
-      </div>
-    </header>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Simulation Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleStream}
+            disabled={loading}
+            aria-pressed={isSimulating}
+            className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
+              isSimulating
+                ? 'bg-red-50 text-[#DC2626] border border-red-200 hover:bg-red-100'
+                : 'aegis-btn-primary'
+            }`}
+          >
+            {loading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : isSimulating ? (
+              <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {isSimulating ? 'Stop Simulation' : 'Start Simulation'}
+            </span>
+          </button>
+
+          {/* User Profile & Logout */}
+          {user && (
+            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-full bg-[#FDF0F6] border border-[#F3C7DC] flex items-center justify-center text-[#97144D] font-bold text-xs shrink-0"
+                  aria-hidden="true"
+                >
+                  {getInitials(user.full_name)}
+                </div>
+                <div className="hidden md:block text-left leading-tight">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#1A2433] truncate max-w-[130px]">
+                      {user.full_name}
+                    </span>
+                    <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-slate-100 text-[#10233F] border border-slate-200 tracking-wide">
+                      {user.role}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#64748B] font-mono">@{user.username}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out of session"
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 text-[#64748B] hover:text-[#DC2626] hover:border-red-200 hover:bg-red-50 transition-colors text-xs font-medium"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden xl:inline">Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+    </div>
   );
 };

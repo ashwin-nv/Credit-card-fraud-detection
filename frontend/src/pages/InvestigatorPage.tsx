@@ -3,7 +3,21 @@ import { Transaction, GraphData } from '../types';
 import { api } from '../services/api';
 import { RiskBadge } from '../components/RiskBadge';
 import { GraphVisualizer } from '../components/GraphVisualizer';
-import { ShieldCheck, ShieldAlert, Cpu, Activity, Clock, MapPin, Smartphone, User, Store } from 'lucide-react';
+import { formatCurrency, formatDateTime } from '../utils/format';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  ShieldAlert,
+  AlertTriangle,
+  Clock,
+  MapPin,
+  Smartphone,
+  User,
+  Store,
+  Globe,
+  DollarSign,
+  Loader2,
+} from 'lucide-react';
 
 interface InvestigatorPageProps {
   transactionId: string;
@@ -14,19 +28,22 @@ export const InvestigatorPage: React.FC<InvestigatorPageProps> = ({ transactionI
   const [txn, setTxn] = useState<Transaction | null>(null);
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadDetail = async () => {
       setLoading(true);
+      setError(null);
       try {
         const [txnRes, graphRes] = await Promise.all([
           api.getTransactionById(transactionId),
-          api.getGraphData(transactionId)
+          api.getGraphData(transactionId),
         ]);
         setTxn(txnRes);
         setGraphData(graphRes);
       } catch (err) {
-        console.error("Failed to load investigation details:", err);
+        console.error('Failed to load investigation details:', err);
+        setError('Could not load details for this transaction.');
       } finally {
         setLoading(false);
       }
@@ -37,128 +54,299 @@ export const InvestigatorPage: React.FC<InvestigatorPageProps> = ({ transactionI
     }
   }, [transactionId]);
 
-  if (loading || !txn) {
+  if (loading) {
     return (
-      <div className="glass-panel p-12 rounded-2xl text-center text-slate-400 font-mono">
-        Loading deep investigation audit for transaction {transactionId}...
+      <div className="aegis-card p-14 text-center flex flex-col items-center gap-3 text-[#64748B]">
+        <Loader2 className="w-7 h-7 text-[#97144D] animate-spin" aria-hidden="true" />
+        <p className="text-sm font-semibold text-[#10233F]">
+          Loading deep investigation audit for <span className="font-mono">{transactionId}</span>
+        </p>
       </div>
     );
   }
 
+  if (error || !txn) {
+    return (
+      <div className="aegis-card p-12 text-center space-y-4">
+        <ShieldAlert className="w-9 h-9 text-[#DC2626] mx-auto" aria-hidden="true" />
+        <p className="text-sm font-bold text-[#10233F]">{error || 'Transaction not found.'}</p>
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FDF0F6] text-[#97144D] border border-[#F3C7DC] text-xs font-semibold hover:bg-[#fae2ee]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          Back to Stream
+        </button>
+      </div>
+    );
+  }
+
+  const scoreCards = [
+    {
+      label: 'GNN Fraud Probability',
+      sub: 'GAT Attention Score',
+      value: txn.gnn_probability * 100,
+      barColor: 'bg-[#10233F]',
+      textColor: 'text-[#10233F]',
+    },
+    {
+      label: 'Autoencoder Anomaly',
+      sub: 'Normality MSE Error',
+      value: txn.autoencoder_anomaly * 100,
+      barColor: 'bg-[#97144D]',
+      textColor: 'text-[#97144D]',
+    },
+    {
+      label: 'Behavioral Velocity',
+      sub: 'Rolling Velocity & Z-Score',
+      value: txn.behavioral_score * 100,
+      barColor: 'bg-[#D97706]',
+      textColor: 'text-[#B45309]',
+    },
+    {
+      label: 'Hybrid Unified Risk',
+      sub: `Confidence: ${(txn.confidence * 100).toFixed(0)}%`,
+      value: txn.risk_score * 100,
+      barColor:
+        txn.risk_level === 'HIGH'
+          ? 'bg-[#DC2626]'
+          : txn.risk_level === 'MEDIUM'
+          ? 'bg-[#D97706]'
+          : 'bg-[#15803D]',
+      textColor:
+        txn.risk_level === 'HIGH'
+          ? 'text-[#DC2626]'
+          : txn.risk_level === 'MEDIUM'
+          ? 'text-[#B45309]'
+          : 'text-[#15803D]',
+    },
+  ];
+
+  const getRecommendedBanner = (action: string) => {
+    if (action === 'BLOCK') {
+      return {
+        cls: 'bg-red-50 text-[#DC2626] border-red-200',
+        icon: <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      };
+    }
+    if (action === 'REVIEW') {
+      return {
+        cls: 'bg-amber-50 text-[#B45309] border-amber-200',
+        icon: <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      };
+    }
+    return {
+      cls: 'bg-emerald-50 text-[#15803D] border-emerald-200',
+      icon: <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />,
+    };
+  };
+
+  const recStyle = getRecommendedBanner(txn.recommended_action);
+
   return (
-    <div className="space-y-6">
-      {/* Top Bar Header */}
-      <div className="glass-panel p-5 rounded-2xl border border-slate-800/80 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 font-mono hover:bg-slate-800">
-            ← Back to Stream
-          </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-extrabold text-slate-100 font-mono">{txn.id}</h2>
-              <RiskBadge level={txn.risk_level} score={txn.risk_score} />
+    <div className="space-y-6 animate-fade-in">
+      {/* Top Investigation Header */}
+      <div className="aegis-card overflow-hidden">
+        <div
+          className={`h-1 ${
+            txn.risk_level === 'HIGH'
+              ? 'bg-[#DC2626]'
+              : txn.risk_level === 'MEDIUM'
+              ? 'bg-[#D97706]'
+              : 'bg-[#15803D]'
+          }`}
+        />
+        <div className="p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-[#1A2433] hover:bg-slate-50 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Back to Stream
+            </button>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#10233F] font-mono">
+                  {txn.id}
+                </h2>
+                <RiskBadge level={txn.risk_level} score={txn.risk_score} size="md" />
+                <span className="px-2 py-0.5 rounded bg-slate-100 text-[#475569] text-[10px] font-bold uppercase tracking-wide">
+                  {txn.prediction}
+                </span>
+              </div>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Processed in <strong className="text-[#1A2433]">{txn.processing_time_ms} ms</strong>{' '}
+                • Transaction Amount:{' '}
+                <strong className="text-[#10233F]">{formatCurrency(txn.amount)}</strong>
+              </p>
             </div>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">Processed in {txn.processing_time_ms} ms</p>
+          </div>
+
+          <div
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold self-start lg:self-auto ${recStyle.cls}`}
+          >
+            {recStyle.icon}
+            <span>Recommended Action: {txn.recommended_action}</span>
           </div>
         </div>
-
-        <div className="flex items-center gap-3">
-          <span className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono border ${
-            txn.recommended_action === 'BLOCK' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 glow-rose' :
-            txn.recommended_action === 'REVIEW' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 glow-amber' :
-            'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 glow-emerald'
-          }`}>
-            Recommended Action: {txn.recommended_action}
-          </span>
-        </div>
       </div>
 
-      {/* Model Score Breakdown Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800/80">
-          <span className="text-[10px] font-bold text-cyan-400 uppercase font-mono">GNN Fraud Probability</span>
-          <h3 className="text-2xl font-extrabold text-cyan-300 mt-1 font-heading">{(txn.gnn_probability * 100).toFixed(1)}%</h3>
-          <p className="text-[10px] text-slate-400 font-mono mt-1">GAT Attention Score</p>
-        </div>
-
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800/80">
-          <span className="text-[10px] font-bold text-purple-400 uppercase font-mono">Autoencoder Anomaly Score</span>
-          <h3 className="text-2xl font-extrabold text-purple-300 mt-1 font-heading">{(txn.autoencoder_anomaly * 100).toFixed(1)}%</h3>
-          <p className="text-[10px] text-slate-400 font-mono mt-1">Normality MSE Error</p>
-        </div>
-
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800/80">
-          <span className="text-[10px] font-bold text-amber-400 uppercase font-mono">Behavioral Velocity</span>
-          <h3 className="text-2xl font-extrabold text-amber-300 mt-1 font-heading">{(txn.behavioral_score * 100).toFixed(1)}%</h3>
-          <p className="text-[10px] text-slate-400 font-mono mt-1">Rolling Velocity & Z-Score</p>
-        </div>
-
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800/80 glow-rose">
-          <span className="text-[10px] font-bold text-rose-400 uppercase font-mono">Hybrid Unified Risk Score</span>
-          <h3 className="text-2xl font-extrabold text-rose-300 mt-1 font-heading">{(txn.risk_score * 100).toFixed(1)}%</h3>
-          <p className="text-[10px] text-slate-400 font-mono mt-1">Confidence: {(txn.confidence * 100).toFixed(0)}%</p>
-        </div>
+      {/* Model Score Breakdown */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {scoreCards.map((card) => {
+          const clamped = Math.min(100, Math.max(0, card.value));
+          return (
+            <div key={card.label} className="aegis-card p-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                {card.label}
+              </p>
+              <p className={`mt-2 text-2xl font-extrabold font-heading tabular-nums ${card.textColor}`}>
+                {card.value.toFixed(1)}%
+              </p>
+              <div className="mt-3 w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${card.barColor}`}
+                  style={{ width: `${clamped}%` }}
+                />
+              </div>
+              <p className="mt-2 text-[11px] text-[#64748B]">{card.sub}</p>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Main Grid: Interactive Graph + Transaction Metadata */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      {/* Main Investigation Grid: Graph + Transaction Attributes */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2">
           <GraphVisualizer graphData={graphData} transactionId={txn.id} />
         </div>
 
-        {/* Transaction Metadata Card */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800/80 space-y-4">
-          <h4 className="text-sm font-bold text-slate-100 font-heading">Transaction Attributes</h4>
-          
-          <div className="space-y-3 font-mono text-xs">
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-2"><User className="w-3.5 h-3.5 text-purple-400" /> Customer</span>
-              <span className="font-bold text-slate-200">{txn.customer_id}</span>
-            </div>
+        <div className="aegis-card p-5 flex flex-col justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-[#10233F] font-heading mb-4">
+              Transaction Attributes
+            </h3>
 
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-2"><Store className="w-3.5 h-3.5 text-amber-400" /> Merchant</span>
-              <span className="font-bold text-slate-200">{txn.merchant_id}</span>
-            </div>
+            <div className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                  <DollarSign className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
+                  Amount
+                </span>
+                <span className="font-bold text-[#10233F] tabular-nums">
+                  {formatCurrency(txn.amount)}
+                </span>
+              </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-2"><Smartphone className="w-3.5 h-3.5 text-rose-400" /> Device ID</span>
-              <span className="font-bold text-slate-200">{txn.device_id || 'N/A'}</span>
-            </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                  <User className="w-3.5 h-3.5 text-[#10233F]" aria-hidden="true" />
+                  Customer
+                </span>
+                <span className="font-mono font-semibold text-[#1A2433]">{txn.customer_id}</span>
+              </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-emerald-400" /> Location</span>
-              <span className="font-bold text-slate-200">{txn.location || 'N/A'}</span>
-            </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                  <Store className="w-3.5 h-3.5 text-[#97144D]" aria-hidden="true" />
+                  Merchant
+                </span>
+                <span className="font-mono font-semibold text-[#1A2433]">{txn.merchant_id}</span>
+              </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-cyan-400" /> Timestamp</span>
-              <span className="font-bold text-slate-200">{new Date(txn.timestamp).toLocaleString()}</span>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                  <Smartphone className="w-3.5 h-3.5 text-[#D63384]" aria-hidden="true" />
+                  Device ID
+                </span>
+                <span className="font-mono font-semibold text-[#1A2433]">
+                  {txn.device_id || 'N/A'}
+                </span>
+              </div>
+
+              {txn.ip_address && (
+                <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                    <Globe className="w-3.5 h-3.5 text-[#64748B]" aria-hidden="true" />
+                    IP Address
+                  </span>
+                  <span className="font-mono font-semibold text-[#1A2433]">{txn.ip_address}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0]">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium">
+                  <MapPin className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
+                  Location
+                </span>
+                <span className="font-semibold text-[#1A2433]">{txn.location || 'N/A'}</span>
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-lg bg-[#F7F9FC] border border-[#E2E8F0] gap-2">
+                <span className="text-[#64748B] inline-flex items-center gap-2 font-medium shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-[#97144D]" aria-hidden="true" />
+                  Timestamp
+                </span>
+                <span className="font-medium text-[#1A2433] text-right">
+                  {formatDateTime(txn.timestamp)}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* XAI Model Explanations Card */}
-      <div className="glass-panel p-5 rounded-2xl border border-slate-800/80">
-        <h4 className="text-sm font-bold text-slate-100 font-heading mb-3">Model-Grounded Plain English Risk Factor Explanations</h4>
-        
+      {/* Model-Grounded XAI Explanations */}
+      <div className="aegis-card p-5 sm:p-6">
+        <div className="mb-4">
+          <h3 className="text-base font-bold text-[#10233F] font-heading">
+            Model-Grounded Risk Factor Explanations
+          </h3>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Plain-language signals contributing to this transaction&apos;s risk classification.
+          </p>
+        </div>
+
         <div className="space-y-2.5">
           {txn.explanations && txn.explanations.length > 0 ? (
-            txn.explanations.map((exp, idx) => (
-              <div key={idx} className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-start gap-3">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                  exp.severity === 'HIGH' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' :
-                  exp.severity === 'MEDIUM' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                  'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                }`}>
-                  {exp.severity}
-                </span>
-                <p className="text-xs text-slate-200 font-mono leading-relaxed">{exp.factor}</p>
-              </div>
-            ))
+            txn.explanations.map((exp, idx) => {
+              const badgeCls =
+                exp.severity === 'HIGH'
+                  ? 'bg-red-50 text-[#DC2626] border-red-200'
+                  : exp.severity === 'MEDIUM'
+                  ? 'bg-amber-50 text-[#B45309] border-amber-200'
+                  : 'bg-emerald-50 text-[#15803D] border-emerald-200';
+              return (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3"
+                >
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}
+                    >
+                      {exp.severity}
+                    </span>
+                    {exp.category && (
+                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold text-[#475569] uppercase tracking-wide">
+                        {exp.category}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#1A2433] leading-relaxed">{exp.factor}</p>
+                </div>
+              );
+            })
           ) : (
-            <p className="text-xs text-slate-500 font-mono">No abnormal risk factors detected for this transaction.</p>
+            <div className="p-6 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-center gap-3 text-xs text-[#15803D]">
+              <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="font-medium">
+                No abnormal risk factors detected for this transaction.
+              </span>
+            </div>
           )}
         </div>
       </div>

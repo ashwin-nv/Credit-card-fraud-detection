@@ -3,59 +3,145 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
   body {
-    font-family: 'Inter', sans-serif;
-    background-color: #070a12;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F7F9FC;
+    color: #1A2433;
+    overflow-x: hidden;
   }
-  
+
   h1, h2, h3, h4, .font-heading {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #97144D;
+    outline-offset: 2px;
   }
 }
 
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+@layer components {
+  .aegis-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(16, 35, 63, 0.04), 0 4px 12px rgba(16, 35, 63, 0.03);
+  }
+
+  .aegis-card-hover {
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .aegis-card-hover:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 4px 12px rgba(16, 35, 63, 0.08), 0 10px 22px rgba(16, 35, 63, 0.04);
+    transform: translateY(-1px);
+  }
+
+  .aegis-btn-primary {
+    background: linear-gradient(135deg, #97144D 0%, #7E1040 100%);
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(151, 20, 77, 0.22);
+    transition: background 180ms ease, box-shadow 180ms ease, transform 120ms ease;
+  }
+
+  .aegis-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #861144 0%, #650D35 100%);
+    box-shadow: 0 4px 12px rgba(151, 20, 77, 0.28);
+  }
+
+  .aegis-btn-primary:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .aegis-input {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #1A2433;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .aegis-input::placeholder {
+    color: #94A3B8;
+  }
+
+  .aegis-input:focus {
+    outline: none;
+    border-color: #97144D;
+    box-shadow: 0 0 0 3px rgba(151, 20, 77, 0.12);
+  }
+
+  .aegis-hero-gradient {
+    background: linear-gradient(145deg, #650D35 0%, #97144D 54%, #10233F 100%);
+  }
+
+  .aegis-dot-grid {
+    background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
 }
 
-.glass-panel-hover {
-  transition: all 0.25s ease-in-out;
-}
-.glass-panel-hover:hover {
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 0 25px rgba(6, 182, 212, 0.15);
-}
-
-.glow-emerald {
-  box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
-}
-
-.glow-amber {
-  box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+/* Gentle entrance animation */
+@keyframes aegisFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.glow-rose {
-  box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
+@keyframes aegisSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-.glow-cyan {
-  box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+.animate-fade-in {
+  animation: aegisFadeIn 260ms ease-out both;
 }
 
-/* Custom Scrollbar */
+.animate-toast-in {
+  animation: aegisSlideInRight 240ms ease-out both;
+}
+
+/* Custom crisp scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #F1F5F9;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #94A3B8;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
