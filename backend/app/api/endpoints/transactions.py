@@ -5,11 +5,59 @@ Transaction Monitoring API Endpoints.
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional, List
+import hashlib
 
 from backend.app.models.database import get_db, TransactionRecord, UserRecord
 from backend.app.api.endpoints.auth import get_current_user
 
 router = APIRouter()
+
+# Simulated bank names (not actual customer banking information)
+INDIAN_BANKS = (
+    "HDFC Bank",
+    "ICICI Bank",
+    "Axis Bank",
+    "State Bank of India",
+    "City Union Bank",
+    "Indian Bank",
+    "Kotak Mahindra Bank",
+    "Canara Bank",
+    "IDFC FIRST Bank",
+    "Federal Bank",
+    "Bank of Baroda",
+)
+
+def get_simulated_bank_name(customer_id: Optional[str]) -> str:
+    """Deterministically maps a customer ID to a simulated Indian bank name."""
+    normalized_id = (customer_id or "").strip()
+    if not normalized_id:
+        return INDIAN_BANKS[0]
+    digest = hashlib.sha256(normalized_id.encode("utf-8")).hexdigest()
+    return INDIAN_BANKS[int(digest, 16) % len(INDIAN_BANKS)]
+
+def _serialize_transaction(record: TransactionRecord) -> dict:
+    """Serializes a TransactionRecord with its deterministic simulated bank_name."""
+    return {
+        "id": record.id,
+        "customer_id": record.customer_id,
+        "bank_name": get_simulated_bank_name(record.customer_id),
+        "merchant_id": record.merchant_id,
+        "amount": record.amount,
+        "timestamp": record.timestamp,
+        "device_id": record.device_id,
+        "ip_address": record.ip_address,
+        "location": record.location,
+        "prediction": record.prediction,
+        "risk_score": record.risk_score,
+        "risk_level": record.risk_level,
+        "gnn_probability": record.gnn_probability,
+        "autoencoder_anomaly": record.autoencoder_anomaly,
+        "behavioral_score": record.behavioral_score,
+        "confidence": record.confidence,
+        "recommended_action": record.recommended_action,
+        "explanations": record.explanations,
+        "processing_time_ms": record.processing_time_ms,
+    }
 
 @router.get("/transactions")
 def get_transactions(
@@ -45,7 +93,7 @@ def get_transactions(
         "total": total_count,
         "skip": skip,
         "limit": limit,
-        "items": records
+        "items": [_serialize_transaction(r) for r in records]
     }
 
 @router.get("/transactions/{transaction_id}")
@@ -55,4 +103,4 @@ def get_transaction_by_id(transaction_id: str, db: Session = Depends(get_db), cu
     record = db.query(TransactionRecord).filter(TransactionRecord.id == transaction_id).first()
     if not record:
         raise HTTPException(status_code=404, detail=f"Transaction '{transaction_id}' not found.")
-    return record
+    return _serialize_transaction(record)

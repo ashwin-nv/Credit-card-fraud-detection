@@ -7,6 +7,7 @@ export interface ExplanationFactor {
 export interface Transaction {
   id: string;
   customer_id: string;
+  bank_name: string;
   merchant_id: string;
   amount: number;
   timestamp: string;

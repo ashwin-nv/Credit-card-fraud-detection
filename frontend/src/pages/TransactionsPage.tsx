@@ -187,11 +187,12 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ onSelectTran
       {/* Data Table Card */}
       <div className="aegis-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[920px]">
+          <table className="w-full text-left text-xs min-w-[1040px]">
             <thead className="bg-[#F7F9FC] text-[#64748B] uppercase text-[10px] font-bold tracking-wider border-b border-[#E2E8F0]">
               <tr>
                 <th className="py-3.5 px-5">Txn ID</th>
                 <th className="py-3.5 px-4">Customer</th>
+                <th className="py-3.5 px-4">Bank Name</th>
                 <th className="py-3.5 px-4">Merchant</th>
                 <th className="py-3.5 px-4 text-right">Amount</th>
                 <th className="py-3.5 px-4">Timestamp</th>
@@ -206,14 +207,14 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ onSelectTran
               {loading && transactions.length === 0 ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx}>
-                    <td colSpan={10} className="px-5 py-3.5">
+                    <td colSpan={11} className="px-5 py-3.5">
                       <div className="h-4 bg-slate-100 rounded animate-pulse" />
                     </td>
                   </tr>
                 ))
               ) : transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-14 text-center">
+                  <td colSpan={11} className="py-14 text-center">
                     <CreditCard className="w-9 h-9 text-slate-300 mx-auto mb-2" aria-hidden="true" />
                     <p className="text-sm font-semibold text-[#1A2433]">
                       No transaction records found
@@ -236,6 +237,7 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({ onSelectTran
                       {txn.id}
                     </td>
                     <td className="py-3.5 px-4 font-mono text-[#475569]">{txn.customer_id}</td>
+                    <td className="py-3.5 px-4 text-[#475569] whitespace-nowrap">{txn.bank_name}</td>
                     <td className="py-3.5 px-4 font-mono text-[#475569]">{txn.merchant_id}</td>
                     <td className="py-3.5 px-4 text-right font-semibold text-[#1A2433] tabular-nums">
                       {formatCurrency(txn.amount)}
